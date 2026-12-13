@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"><title>QueueLess - Dispatch Console</title>
+    <script src="/socket.io/socket.io.js"></script>
+    <style>
+        body { font-family: system-ui; padding: 2rem; background: #fafafa; }
+        .container { max-width: 600px; margin: 0 auto; background: white; padding: 2rem; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .trigger-btn { background: #10b981; color: white; border: none; padding: 1rem; width: 100%; border-radius: 6px; font-size: 1.25rem; font-weight: bold; cursor: pointer; }
+        table { width: 100%; border-collapse: collapse; margin-top: 1.5rem; }
+        th, td { padding: 0.75rem; border-bottom: 1px solid #e2e8f0; text-align: left; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>📋 Operations Admin Console</h2>
+        <button class="trigger-btn" id="action-call">🔔 Call Next Student</button>
+        <table>
+            <thead><tr><th>Token ID</th><th>Name</th><th>Service Desk</th></tr></thead>
+            <tbody id="table-view"></tbody>
+        </table>
+    </div>
+    <script>
+        let socket;
+        window.addEventListener('DOMContentLoaded', () => {
+            socket = io();
+            document.getElementById('action-call').addEventListener('click', () => {
+                socket.emit('triggerNextCall');
+            });
+            socket.on('queueSync', (queue) => {
+                const tbody = document.getElementById('table-view');
+                tbody.innerHTML = '';
+                if(!Array.isArray(queue)) return;
+                queue.forEach(student => {
+                    tbody.innerHTML += `<tr><td><strong>${student.ticketNumber}</strong></td><td>${student.name}</td><td>${student.reason}</td></tr>`;
+                });
+            });
+        });
+    </script>
+</body>
+</html>

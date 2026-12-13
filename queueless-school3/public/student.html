@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"><title>QueueLess - Student Access</title>
+    <script src="/socket.io/socket.io.js"></script>
+    <style>
+        body { font-family: system-ui; background: #f8fafc; padding: 2rem; display: flex; justify-content: center; }
+        .card { background: #fff; padding: 2rem; border-radius: 12px; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1); width: 100%; max-width: 400px; text-align: center; }
+        input, select, button { width: 100%; padding: 0.75rem; margin: 0.5rem 0; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 1rem; }
+        button { background: #2563eb; color: white; border: none; font-weight: 600; cursor: pointer; }
+        .hidden { display: none; }
+        .ticket-highlight { font-size: 3rem; font-weight: 800; color: #2563eb; margin: 1rem 0; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2>🏫 Student Services Hub</h2>
+        <div id="join-view">
+            <input type="text" id="name" placeholder="Enter Full Name">
+            <select id="reason">
+                <option value="Academic Advising">Academic Advising</option>
+                <option value="Finance Cashier">Finance Cashier</option>
+                <option value="IT Support">IT Support</option>
+                 <option value="Portal Support">Portal Support</option>
+                  <option value="Complaint">Compliant</option>
+                   <option value="Other">Other</option>
+
+            </select>
+            <button id="action-join">Secure Virtual Token</button>
+        </div>
+        <div id="status-view" class="hidden">
+            <h3>Token Activated</h3>
+            <div class="ticket-highlight" id="lbl-ticket">---</div>
+            <p>Students waiting ahead: <strong id="lbl-index">0</strong></p>
+            <h3 id="lbl-callout" style="color: #ef4444; animation: pulse 1s infinite;"></h3>
+        </div>
+    </div>
+    <script>
+        let socket, myTicket = null;
+        window.addEventListener('DOMContentLoaded', () => {
+            socket = io();
+            document.getElementById('action-join').addEventListener('click', () => {
+                const name = document.getElementById('name').value.trim();
+                const reason = document.getElementById('reason').value;
+                if(!name) return alert('Name required');
+                socket.emit('joinQueue', { name, reason });
+            });
+            socket.on('ticketAssigned', (ticket) => {
+                myTicket = ticket.ticketNumber;
+                document.getElementById('join-view').classList.add('hidden');
+                document.getElementById('status-view').classList.remove('hidden');
+                document.getElementById('lbl-ticket').innerText = myTicket;
+            });
+            socket.on('queueSync', (queue) => {
+                if(!myTicket || !Array.isArray(queue)) return;
+                const index = queue.findIndex(s => s.ticketNumber === myTicket);
+                if(index !== -1) document.getElementById('lbl-index').innerText = index;
+            });
+            socket.on('studentSummoned', (called) => {
+                if(myTicket && called.ticketNumber === myTicket) {
+                    document.getElementById('lbl-callout').innerText = "📢 Dispatch alert! Report to your desk instantly.";
+                    document.getElementById('lbl-index').innerText = "0";
+                }
+            });
+        });
+    </script>
+</body>
+</html>
